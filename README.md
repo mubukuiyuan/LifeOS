@@ -54,6 +54,27 @@ python reclassify.py --apply    # 真正移动归档副本
 
 `reclassify.py` 只改索引和 `分类相册` 的副本，不动 `原始备份`。
 
+## 换归档模型
+
+归档用的模型由 `local_archive_model.py` 启动，默认是 Qwen3VL-2B。换模型不用改代码，设置三个环境变量再启动即可：
+
+```powershell
+$env:LIFEOS_MODEL="E:\LifeOS\photo-transfer\.archive-agent\Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+$env:LIFEOS_MMPROJ="E:\LifeOS\photo-transfer\.archive-agent\mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
+$env:LIFEOS_CTX="8192"        # 8B 或显存紧张时改成 4096
+$env:LIFEOS_GPU_LAYERS="99"   # 显存不够时改成 20，或 0 走 CPU
+python receiver.py
+```
+
+4B 的文件可以从镜像下载（约 2.5 GB + 0.8 GB）：
+
+```powershell
+curl.exe -L "https://hf-mirror.com/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf?download=true" -o .archive-agent\Qwen3VL-4B-Instruct-Q4_K_M.gguf
+curl.exe -L "https://hf-mirror.com/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf?download=true" -o .archive-agent\mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf
+```
+
+换模型后把 `photo_library.py` 里的 `CLASSIFIER_VERSION` 加 1，停服务，先跑 `python reclassify.py` 看前几张的新旧对比，确认没问题再 `--apply`。RTX 4060 Laptop 8G 建议先试 4B Q4；8B 的 Q4 加 mmproj 约 6 GB，Windows 桌面还要占显存，容易爆，必要时用 Q3_K_M 或降低 `LIFEOS_GPU_LAYERS`。
+
 ## 清理旧索引
 
 在手机或资源管理器里删掉照片后，索引里可能留下原件和归档都不存在的旧记录。`cleanup.py` 只删这些记录，不会删除磁盘上的照片；有原件但归档副本丢失的，会按原分类补回副本。

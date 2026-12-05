@@ -15,13 +15,18 @@ from urllib.request import Request, urlopen
 
 AGENT_DIR = Path(__file__).resolve().parent / ".archive-agent"
 RUNTIME = AGENT_DIR / "llama-b12966"
-MODEL = AGENT_DIR / "Qwen3VL-2B-Instruct-Q4_K_M.gguf"
-PROJECTOR = AGENT_DIR / "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+DEFAULT_MODEL = AGENT_DIR / "Qwen3VL-2B-Instruct-Q4_K_M.gguf"
+DEFAULT_PROJECTOR = AGENT_DIR / "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+MODEL = Path(os.environ.get("LIFEOS_MODEL", DEFAULT_MODEL)).expanduser()
+PROJECTOR = Path(os.environ.get("LIFEOS_MMPROJ", DEFAULT_PROJECTOR)).expanduser()
+MODEL_ALIAS = os.environ.get("LIFEOS_MODEL_ALIAS", "lifeos-vision")
+CTX_SIZE = os.environ.get("LIFEOS_CTX", "8192")
+GPU_LAYERS = os.environ.get("LIFEOS_GPU_LAYERS", "99")
 ENGINE = AGENT_DIR / "llama-b12966-bin-win-vulkan-x64.zip"
 MODEL_BASE = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/"
 DOWNLOADS = (
-    (MODEL, MODEL_BASE + MODEL.name + "?download=true", 1107409952, "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae"),
-    (PROJECTOR, MODEL_BASE + PROJECTOR.name + "?download=true", 445053216, "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82"),
+    (DEFAULT_MODEL, MODEL_BASE + DEFAULT_MODEL.name + "?download=true", 1107409952, "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae"),
+    (DEFAULT_PROJECTOR, MODEL_BASE + DEFAULT_PROJECTOR.name + "?download=true", 445053216, "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82"),
     (ENGINE, "https://github.com/ggml-org/llama.cpp/releases/download/b12966/" + ENGINE.name, 38595223, "5803fbd79b68de51b2ad75fa86002807c1d2112c43bba9fe3d4460a0afcbe5ff"),
 )
 PART_BYTES = 48 * 1024 * 1024
@@ -47,9 +52,9 @@ class LocalVision:
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             self.port = listener.getsockname()[1]
-        args = [str(executable), "--model", str(MODEL), "--mmproj", str(PROJECTOR), "--alias", "lifeos-vision",
-                "--host", "127.0.0.1", "--port", str(self.port), "--ctx-size", "8192", "--parallel", "1",
-                "--jinja", "--n-gpu-layers", "99", "--offline", "--no-webui"]
+        args = [str(executable), "--model", str(MODEL), "--mmproj", str(PROJECTOR), "--alias", MODEL_ALIAS,
+                "--host", "127.0.0.1", "--port", str(self.port), "--ctx-size", CTX_SIZE, "--parallel", "1",
+                "--jinja", "--n-gpu-layers", GPU_LAYERS, "--offline", "--no-webui"]
         with (AGENT_DIR / "runtime.log").open("wb") as log:
             self.process = subprocess.Popen(args, cwd=executable.parent, stdout=log, stderr=subprocess.STDOUT,
                                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -164,6 +169,11 @@ def download(spec):
 
 def install():
     AGENT_DIR.mkdir(exist_ok=True)
+    if os.environ.get("LIFEOS_MODEL") or os.environ.get("LIFEOS_MMPROJ"):
+        if installed():
+            print("Custom LifeOS archive model is ready.")
+            return
+        raise RuntimeError("Custom LIFEOS_MODEL or LIFEOS_MMPROJ file is missing")
     with ThreadPoolExecutor(max_workers=len(DOWNLOADS)) as pool:
         list(pool.map(download, DOWNLOADS))
     with zipfile.ZipFile(ENGINE) as archive:
