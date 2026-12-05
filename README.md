@@ -8,7 +8,7 @@ Windows 本地照片接收与归档 MVP。手机和电脑连同一 Wi-Fi，手�
 - 原图按设备保存，SHA-256 去重和校验
 - 七类归档：人物与生活 / 学习与工作 / 游戏与娱乐 / 自然 / 购物与凭证 / 家居与物品 / 待整理
 - 本地 Qwen3VL-2B（llama.cpp Vulkan）+ CLIP 做分类，全程离线
-- SQLite 索引，网页里可按类目、设备、状态筛选，手动改类目
+- SQLite 索引，网页里可按类目、设备、处理建议筛选，手动改类目
 - 批量重分类脚本 `reclassify.py`，模型或提示词升级后可以重跑
 
 ## 快速开始
@@ -54,12 +54,21 @@ python reclassify.py --apply    # 真正移动归档副本
 
 `reclassify.py` 只改索引和 `分类相册` 的副本，不动 `原始备份`。
 
+## 清理旧索引
+
+在手机或资源管理器里删掉照片后，索引里可能留下原件和归档都不存在的旧记录。`cleanup.py` 只删这些记录，不会删除磁盘上的照片；有原件但归档副本丢失的，会按原分类补回副本。
+
+```powershell
+python cleanup.py            # dry run，只打印
+python cleanup.py --apply    # 备份索引后清理
+```
+
 ## 已知限制
 
 - 2B 模型仍会把食物、部分截图判错；所有自动结果都标为“待复核”，需要人工确认。
 - 目前只在 Windows 上验证过，依赖 PowerShell/Windows OCR 和 llama.cpp Vulkan 包。
 - 局域网 HTTP + 4 位码，适合家里/宿舍，不适合暴露到公网。
-- 还没有删除、撤销、隔离区 UI；删文件不会自动清索引。
+- 还没有删除、撤销、隔离区 UI；删文件后需要运行 `cleanup.py` 清索引。
 - 没有安装包和自动更新，当前按源码运行。
 
 ## 目录
@@ -72,5 +81,6 @@ archive_agent.py       模型调用、归档复制、后台 worker
 local_archive_model.py Qwen3VL-2B / llama.cpp 安装与启动
 setup_classifier.py    CLIP ONNX 与运行时安装
 reclassify.py          旧库批量重分类
+cleanup.py             清理无原件、无归档的旧索引记录
 web/                   手机上传页和电脑相册页
 ```
