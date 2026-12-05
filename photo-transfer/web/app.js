@@ -4,7 +4,11 @@ const form = document.querySelector("#transfer");
 const code = document.querySelector("#code");
 const deviceName = document.querySelector("#device-name");
 const deviceHint = document.querySelector("#device-hint");
-const pickers = [document.querySelector("#gallery"), document.querySelector("#files")];
+const pickers = [
+  document.querySelector("#gallery"),
+  document.querySelector("#files"),
+  document.querySelector("#folder"),
+];
 const selection = document.querySelector("#selection");
 const send = document.querySelector("#send");
 const retry = document.querySelector("#retry");
@@ -47,16 +51,37 @@ fetch("/api/transfer-info", { cache: "no-store" }).then(async (response) => {
   }
 }).catch(() => {});
 
+const IMAGE_NAME = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif|tiff?)$/i;
+
+function fileKey(file) {
+  return `${file.name}|${file.size}|${file.lastModified}`;
+}
+
 function addPhotos(files) {
   if (!files.length) return;
-  queue = [...files].map((file) => ({ file, state: "waiting", detail: "" }));
-  selection.textContent = `已选 ${queue.length} 张。再次选图会替换这批。`;
-  send.disabled = false;
-  retry.hidden = true;
-  results.hidden = false;
-  summary.textContent = "等待发送。";
-  queueList.replaceChildren();
-  for (const photo of queue) {
+  const incoming = [...files].filter((file) => file.type.startsWith("image/") || IMAGE_NAME.test(file.name));
+  if (!incoming.length) {
+    selection.textContent = "这批文件里没有可识别的图片。";
+    return;
+  }
+  const known = new Set(queue.map((photo) => fileKey(photo.file)));
+  let skipped = 0;
+  const added = [];
+  for (const file of incoming) {
+    const key = fileKey(file);
+    if (known.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    known.add(key);
+    added.push({ file, state: "waiting", detail: "" });
+  }
+  if (!added.length) {
+    selection.textContent = `已选 ${queue.length} 张；这批 ${incoming.length} 张都已在列表里。`;
+    return;
+  }
+  queue.push(...added);
+  for (const photo of added) {
     const row = document.createElement("li");
     const name = document.createElement("span");
     name.textContent = photo.file.name;
@@ -68,6 +93,12 @@ function addPhotos(files) {
     queueList.append(row);
     showState(photo, "waiting", "待发送");
   }
+  selection.textContent = `已选 ${queue.length} 张，本次新增 ${added.length} 张`
+    + `${skipped ? `，跳过 ${skipped} 张重复` : ""}。继续选图会接着添加。`;
+  send.disabled = false;
+  retry.hidden = true;
+  results.hidden = false;
+  summary.textContent = `等待发送 ${queue.filter((photo) => photo.state === "waiting").length} 张。`;
 }
 
 function showState(photo, state, label, detail = "") {
@@ -155,6 +186,7 @@ async function transfer(photos) {
     const failed = queue.filter((photo) => photo.state === "error").length;
     summary.textContent = `已保存 ${saved} 张，重复 ${duplicates} 张，未完成 ${failed} 张。`;
     retry.hidden = failed === 0;
+    send.disabled = queue.every((photo) => photo.state !== "waiting");
   }
 }
 

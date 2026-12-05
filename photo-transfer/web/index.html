@@ -44,8 +44,12 @@
             从文件选择
             <input id="files" type="file" multiple aria-label="从文件选择">
           </label>
+          <label class="picker secondary folder">
+            选择整个文件夹
+            <input id="folder" type="file" webkitdirectory multiple aria-label="选择整个文件夹">
+          </label>
         </div>
-        <p id="selection">可以一次多选，每张最多 64 MB。</p>
+        <p id="selection">手机相册单次最多 100 张；可改用“从文件选择”进文件夹全选，或分几次选，列表会累加。每张最多 64 MB。</p>
         <button type="submit" id="send" disabled>发送到电脑</button>
         <button type="button" id="retry" class="secondary" hidden>重试失败照片</button>
       </section>

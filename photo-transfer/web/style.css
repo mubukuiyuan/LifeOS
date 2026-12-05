@@ -227,6 +227,7 @@ progress { width: 100%; margin-top: .6rem; accent-color: #2459b3; }
 .photo-text { white-space: pre-wrap; background: #eff3f9; border-radius: .55rem; padding: .7rem; max-height: 12rem; overflow: auto; }
 
 @media (max-width: 47rem) {
+  .picker.folder { display: none; }
   .console-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .photo-content { grid-template-columns: minmax(0, 1fr); }
   .detail-thumbnail, .detail-thumbnail img { max-height: 35vh; }
