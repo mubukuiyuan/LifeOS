@@ -147,7 +147,7 @@ progress { width: 100%; margin-top: .6rem; accent-color: #2459b3; }
 .album-filters { margin: .9rem 0 .55rem; gap: .55rem 1rem; align-items: end; }
 .album-filters label { display: grid; gap: .2rem; font-size: .875rem; font-weight: 650; }
 .album-filters label:first-child { flex: 1 1 14rem; }
-.album-filters input, .album-filters select, #photo-state {
+.album-filters input, .album-filters select {
   min-height: 2.4rem;
   min-width: 0;
   padding: .35rem .55rem;
@@ -192,6 +192,15 @@ progress { width: 100%; margin-top: .6rem; accent-color: #2459b3; }
 .photo-card-text { padding: .65rem .7rem .75rem; display: grid; gap: .22rem; overflow-wrap: anywhere; }
 .photo-card-name { font-weight: 650; }
 .photo-card-status, .photo-card-reason { font-size: .875rem; color: #4d607c; }
+.photo-advice {
+  justify-self: start;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  background: #eaf1fe;
+  color: #2459b3;
+}
+.photo-advice[data-advice="cleanup"] { background: #fff0e8; color: #a3402e; }
 .photo-card-reason { color: #633d1a; }
 .pagination { justify-content: center; margin-top: 1.2rem; }
 

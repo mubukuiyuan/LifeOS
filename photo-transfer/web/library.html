@@ -25,7 +25,7 @@
       <div class="album-toolbar">
         <div class="view-switch" role="group" aria-label="浏览视图">
           <button type="button" class="compact" id="all-view" aria-pressed="true">全部照片</button>
-          <button type="button" class="compact" id="candidate-view" aria-pressed="false">清理候选</button>
+          <button type="button" class="compact" id="candidate-view" aria-pressed="false">建议清理</button>
         </div>
         <div class="console-actions">
           <button type="button" class="compact secondary" id="refresh">刷新</button>
@@ -50,16 +50,6 @@
         </select></label>
         <label>一级类目 <select id="archive-topic">
           <option value="">全部类目</option>
-        </select></label>
-        <label>资产状态 <select id="asset-filter">
-          <option value="all">所有状态</option>
-          <option value="unclassified">未标记</option>
-          <option value="review">待复核</option>
-          <option value="active">活跃资产</option>
-          <option value="potential">潜在资产</option>
-          <option value="permanent">永久资产</option>
-          <option value="dormant">休眠资产</option>
-          <option value="retire">待淘汰资产</option>
         </select></label>
       </div>
       <p id="archive-status" role="status">正在读取 Agent 归档状态…</p>
@@ -112,16 +102,12 @@
           </div>
         </section>
         <section aria-labelledby="asset-label">
-          <h3 id="asset-label">资产状态</h3>
+          <h3 id="asset-label">处理建议</h3>
           <p id="asset-current"></p>
           <p id="archive-reason" hidden></p>
-          <details class="state-override">
-            <summary>更正资产状态</summary>
-            <div class="console-actions">
-              <select id="photo-state" aria-labelledby="asset-label"></select>
-              <button id="save-state" class="compact" type="button">保存状态</button>
-            </div>
-          </details>
+          <div class="console-actions">
+            <button class="compact" id="keep-photo" type="button" hidden>保留这张</button>
+          </div>
           <ul id="photo-reasons" class="photo-reasons" hidden></ul>
           <p id="photo-sources" hidden></p>
         </section>

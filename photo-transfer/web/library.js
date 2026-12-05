@@ -1,8 +1,5 @@
 "use strict";
 
-const assetNames = {
-  "": "未标记", review: "待复核", active: "活跃资产", potential: "潜在资产", permanent: "永久资产", dormant: "休眠资产", retire: "待淘汰资产",
-};
 const topicNames = { travel: "旅行候选", person: "人物", pet: "宠物", landscape: "风景", screenshot: "截图" };
 const get = (selector) => document.querySelector(selector);
 const allView = get("#all-view");
@@ -12,7 +9,6 @@ const device = get("#device-filter");
 const kind = get("#type-filter");
 const trip = get("#trip-filter");
 const tripLabel = get("#trip-label");
-const asset = get("#asset-filter");
 const archiveTopic = get("#archive-topic");
 const openArchive = get("#open-archive");
 const archiveStatus = get("#archive-status");
@@ -39,11 +35,10 @@ const editTopic = get("#edit-topic");
 const editAlbum = get("#edit-album");
 const saveCategory = get("#save-category");
 const currentAsset = get("#asset-current");
+const keep = get("#keep-photo");
 const original = get("#photo-original");
 const verify = get("#verify-photo");
 const verification = get("#verification-result");
-const state = get("#photo-state");
-const save = get("#save-state");
 const reasons = get("#photo-reasons");
 const sources = get("#photo-sources");
 const ocr = get("#photo-ocr");
@@ -59,10 +54,6 @@ let tripOptions = "";
 let archiveOptions = "";
 let deviceOptions = "";
 const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium" });
-
-for (const [value, label] of Object.entries(assetNames)) {
-  state.add(new Option(value ? label : "由 Agent 判断", value));
-}
 
 async function request(url, options = {}) {
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(45000), ...options });
@@ -117,15 +108,18 @@ function photoCard(photo) {
   const status = document.createElement("span");
   status.className = "photo-card-status";
   const category = photo.archive ? [photo.archive.topic, photo.archive.album].filter(Boolean).join(" / ") : photoTopics(photo).join("、");
-  const assetStatus = photo.state ? assetNames[photo.state] : photo.archive?.asset === "review" ? "待复核" : photo.candidate ? "待复查" : "未标记";
-  status.textContent = [photo.device?.label, category, assetStatus].filter(Boolean).join(" · ");
+  status.textContent = [photo.device?.label, category].filter(Boolean).join(" · ");
+  const advice = document.createElement("span");
+  advice.className = "photo-advice";
+  advice.dataset.advice = photo.candidate ? "cleanup" : "keep";
+  advice.textContent = photo.candidate ? "建议清理" : "留下";
   if (view === "candidates" && photo.reasons.length) {
     const reason = document.createElement("span");
     reason.className = "photo-card-reason";
     reason.textContent = photo.reasons[0];
-    text.append(name, status, reason);
+    text.append(name, status, advice, reason);
   } else {
-    text.append(name, status);
+    text.append(name, status, advice);
   }
   control.append(imageElement(photo), text);
   control.addEventListener("click", () => openPhoto(photo));
@@ -184,7 +178,7 @@ function renderDevices(choices) {
 
 async function loadAlbum() {
   const sequence = ++requestNumber;
-  const params = new URLSearchParams({ page, q: search.value, state: asset.value, kind: kind.value, trip: trip.value,
+  const params = new URLSearchParams({ page, q: search.value, kind: kind.value, trip: trip.value,
     topic: archiveTopic.value, device: device.value, view });
   try {
     const result = await request(`/api/library?${params}`);
@@ -196,13 +190,13 @@ async function loadAlbum() {
       return;
     }
     allView.textContent = `全部照片 ${result.stats.total}`;
-    candidateView.textContent = `清理候选 ${result.stats.candidates}`;
-    itemCount.textContent = `当前显示 ${result.total} 张${view === "candidates" ? "候选" : "备份照片"}。`;
+    candidateView.textContent = `建议清理 ${result.stats.candidates}`;
+    itemCount.textContent = `当前显示 ${result.total} 张${view === "candidates" ? "建议清理的照片" : "备份照片"}。`;
     empty.hidden = result.photos.length > 0;
     empty.textContent = !search.value && kind.value === "travel" && !result.trips?.length
       ? "暂未找到旅行候选。需要两张或更多带拍摄时间和 GPS 的照片，才能按时间和地点分组。"
-      : search.value || kind.value || archiveTopic.value || device.value || asset.value !== "all" ? "没有符合条件的照片。" : view === "candidates"
-      ? "目前没有清理候选。可以扫描截图文字，或在照片详情里手动标为待淘汰。"
+      : search.value || kind.value || archiveTopic.value || device.value ? "没有符合条件的照片。" : view === "candidates"
+      ? "目前没有建议清理的照片。"
       : "还没有备份照片。先回到电脑接收台，从安卓手机发送一批图片。";
     renderTrips(result.trips || []);
     renderArchiveTopics(result.archiveTopics || []);
@@ -243,15 +237,19 @@ function renderDetail(photo) {
   topics.textContent = decision ? [decision.topic, decision.album, decision.tags.join("、")].filter(Boolean).join(" · ") : classification.join(" · ");
   archivedPath.hidden = !decision;
   archivedPath.textContent = decision?.path ? decision.path.replaceAll("/", "\\") : "正在等待写入分类文件夹。";
-  const reasonText = decision?.reason
-    || (decision?.asset === "review" ? "自动分类，待你确认。" : "");
+  const reasonText = photo.candidate ? (decision?.reason || "") : "";
   archiveReason.hidden = !reasonText;
   archiveReason.textContent = reasonText;
   editTopic.value = decision?.topic || "";
   editAlbum.value = decision?.album || "";
   saveCategory.disabled = true;
-  currentAsset.textContent = photo.manualState ? `${assetNames[photo.manualState]} · 你已更正`
-    : decision ? `${assetNames[photo.state] || "待复核"} · Agent 判断` : "等待 Agent 判断。";
+  currentAsset.textContent = photo.candidate
+    ? "建议清理"
+    : photo.manualState === "permanent" ? "留下 · 你已确认保留" : "留下";
+  keep.hidden = !photo.candidate && photo.manualState !== "permanent";
+  keep.disabled = false;
+  keep.textContent = photo.manualState === "permanent" ? "恢复自动判断" : "保留这张";
+  keep.dataset.action = photo.manualState === "permanent" ? "reset" : "keep";
   title.textContent = photo.name;
   if (available) {
     preview.hidden = false;
@@ -267,15 +265,12 @@ function renderDetail(photo) {
   original.hidden = !available;
   verify.disabled = !available;
   ocr.disabled = !available;
-  save.disabled = true;
-  state.disabled = false;
-  state.value = photo.manualState || "";
   reasons.replaceChildren(...photo.reasons.map((reason) => {
     const item = document.createElement("li");
     item.textContent = reason;
     return item;
   }));
-  reasons.hidden = !photo.reasons.length;
+  reasons.hidden = !photo.candidate || !photo.reasons.length;
   sources.hidden = photo.sources.length < 2;
   sources.textContent = `收到过的文件名 ${photo.sources.join("、")}`;
   ocrText.hidden = photo.ocrStatus !== "done";
@@ -333,7 +328,7 @@ async function editPhoto(action, body, busy, success) {
   const selected = active;
   if (!selected) return;
   message.textContent = busy;
-  [verify, ocr, save, state, saveCategory].forEach((control) => { control.disabled = true; });
+  [verify, ocr, saveCategory, keep].forEach((control) => { control.disabled = true; });
   try {
     const result = await photoAction(selected.id, action, body);
     if (active === selected) {
@@ -350,8 +345,7 @@ async function editPhoto(action, body, busy, success) {
     if (active === selected) {
       message.textContent = error.message;
       verify.disabled = ocr.disabled = selected.size === undefined;
-      state.disabled = false;
-      save.disabled = state.value === (selected.manualState || "");
+      keep.disabled = !selected.candidate && selected.manualState !== "permanent";
       updateCategoryButton();
     }
   }
@@ -407,7 +401,6 @@ device.addEventListener("change", () => {
   resetPage();
 });
 archiveTopic.addEventListener("change", resetPage);
-asset.addEventListener("change", resetPage);
 allView.addEventListener("click", () => showView("all"));
 candidateView.addEventListener("click", () => showView("candidates"));
 get("#refresh").addEventListener("click", loadAlbum);
@@ -427,8 +420,12 @@ openArchive.addEventListener("click", async () => {
 });
 get("#close-photo").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => { active = null; });
-state.addEventListener("change", () => { save.disabled = !active || state.value === (active.manualState || ""); });
-save.addEventListener("click", () => editPhoto("state", state.value, "正在保存资产状态…", "已保存资产状态。"));
+keep.addEventListener("click", () => {
+  const reset = keep.dataset.action === "reset";
+  editPhoto("state", reset ? "" : "permanent",
+    reset ? "正在恢复自动判断…" : "正在保留这张照片…",
+    reset ? "已恢复自动判断。" : "已保留，不再建议清理。");
+});
 editTopic.addEventListener("input", updateCategoryButton);
 editAlbum.addEventListener("input", updateCategoryButton);
 saveCategory.addEventListener("click", () => editPhoto("category", JSON.stringify({ topic: editTopic.value, album: editAlbum.value }),

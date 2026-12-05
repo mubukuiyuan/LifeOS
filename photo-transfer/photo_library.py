@@ -438,6 +438,7 @@ class PhotoLibrary:
             if proof:
                 reasons.append(f"图中文字证据「{proof['quote']}」。")
         photo["candidate"] = row["state"] == "retire" or (not row["manual_state"] and row["state"] != "permanent" and bool(reasons))
+        photo["advice"] = "cleanup" if photo["candidate"] else "keep"
         photo["reasons"] = reasons
         path = self.original_path(row)
         try:
