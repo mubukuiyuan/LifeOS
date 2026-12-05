@@ -66,14 +66,14 @@ $env:LIFEOS_GPU_LAYERS="99"   # 显存不够时改成 20，或 0 走 CPU
 python receiver.py
 ```
 
-4B 的文件可以从镜像下载（约 2.5 GB + 0.8 GB）：
+4B 的文件可以从镜像下载（约 2.5 GB + 0.45 GB）：
 
 ```powershell
 curl.exe -L "https://hf-mirror.com/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf?download=true" -o .archive-agent\Qwen3VL-4B-Instruct-Q4_K_M.gguf
 curl.exe -L "https://hf-mirror.com/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf?download=true" -o .archive-agent\mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf
 ```
 
-换模型后把 `photo_library.py` 里的 `CLASSIFIER_VERSION` 加 1，停服务，先跑 `python reclassify.py` 看前几张的新旧对比，确认没问题再 `--apply`。RTX 4060 Laptop 8G 建议先试 4B Q4；8B 的 Q4 加 mmproj 约 6 GB，Windows 桌面还要占显存，容易爆，必要时用 Q3_K_M 或降低 `LIFEOS_GPU_LAYERS`。
+换模型后把 `photo_library.py` 里的 `CLASSIFIER_VERSION` 加 1，停服务，先跑 `python reclassify.py` 看前几张的新旧对比，确认没问题再 `--apply`。只比较模型本身时加 `--raw`，绕过截图/连拍偏好，否则截图会保留旧类目，看起来像模型没变。RTX 4060 Laptop 8G 建议先试 4B Q4；8B 的 Q4 加 mmproj 约 6 GB，Windows 桌面还要占显存，容易爆，必要时用 Q3_K_M 或降低 `LIFEOS_GPU_LAYERS`。
 
 ## 清理旧索引
 

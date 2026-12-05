@@ -28,6 +28,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="write decisions and move archive copies")
     parser.add_argument("--limit", type=int, default=0, help="only process the first N pending photos")
+    parser.add_argument("--raw", action="store_true", help="compare raw model topics without screenshot/burst preference")
     parser.add_argument("--index", default=str(ROOT / "received" / ".lifeos" / "index.sqlite3"))
     parser.add_argument("--output", default=str(ROOT / "received"))
     args = parser.parse_args()
@@ -75,8 +76,9 @@ def main():
                     kept.append(current["name"])
                 else:
                     model = agent.classify(current)
-                    decision = {**model, "topic": library.prefer_topic(current, model["topic"], old_topic,
-                                                                       min_votes=1, trusted_only=False),
+                    model_topic = model["topic"] if args.raw else library.prefer_topic(
+                        current, model["topic"], old_topic, min_votes=1, trusted_only=False)
+                    decision = {**model, "topic": model_topic,
                                 "asset": "review", "reason": "",
                                 "classifierVersion": CLASSIFIER_VERSION}
                     decision = apply_content_evidence(decision, current["ocr_text"])
