@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff3f9">
+  <title>照片传输 · LifeOS</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">LifeOS</div>
+      <h1>照片传输</h1>
+      <p>从安卓手机选图，发送到这台 Windows 电脑。</p>
+    </header>
+
+    <form id="transfer" aria-label="发送照片">
+      <section class="card connect" aria-labelledby="connect-title">
+        <h2 id="connect-title">连接电脑</h2>
+        <label for="code">接收码</label>
+        <div class="code-row">
+          <input id="code" required pattern="[0-9]{4}" maxlength="4" type="text" inputmode="numeric" placeholder="4 位接收码"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint">
+          <span id="code-hint">在电脑的接收窗口查看</span>
+        </div>
+        <label for="device-name">设备名称</label>
+        <div class="code-row">
+          <input id="device-name" type="text" maxlength="28" placeholder="例如 我的手机" autocomplete="off" aria-describedby="device-hint">
+          <span id="device-hint">电脑按设备分别保存照片</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="photos-title">
+        <h2 id="photos-title">选择照片</h2>
+        <div class="picker-row">
+          <label class="picker">
+            从相册选图
+            <input id="gallery" type="file" accept="image/*" multiple aria-label="从相册选图">
+          </label>
+          <label class="picker secondary">
+            从文件选择
+            <input id="files" type="file" multiple aria-label="从文件选择">
+          </label>
+        </div>
+        <p id="selection">可以一次多选，每张最多 64 MB。</p>
+        <button type="submit" id="send" disabled>发送到电脑</button>
+        <button type="button" id="retry" class="secondary" hidden>重试失败照片</button>
+      </section>
+    </form>
+
+    <section class="card results" id="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title">传输结果</h2>
+      <p id="summary" role="status" aria-live="polite"></p>
+      <progress id="progress" max="100" value="0" aria-label="当前照片上传进度" hidden></progress>
+      <ul id="queue" aria-label="逐张照片结果"></ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+_backup_*/
+*.tmp
+photo-transfer/*.log
+photo-transfer/*.err
+photo-transfer/dryrun-full.txt
+photo-transfer/apply-full.txt

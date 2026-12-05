@@ -1,0 +1,103 @@
+{
+  "source": "synthetic_screenshots",
+  "scope": "Controlled image and OCR input; post-rules use OCR and filename without existing album or trip context.",
+  "models": {
+    "qwen": "Qwen3VL-2B-Instruct-Q4_K_M.gguf",
+    "doubao": "doubao-seed-2-0-lite-260428"
+  },
+  "outcomes": {
+    "doubao": {
+      "unavailable": "ARK_API_KEY is not set."
+    },
+    "qwen": {
+      "samples": 6,
+      "errors": 0,
+      "raw_correct": 6,
+      "final_correct": 5,
+      "rule_changed_topic": 1,
+      "by_group": {
+        "synthetic": {
+          "samples": 6,
+          "errors": 0,
+          "raw_correct": 6,
+          "final_correct": 5,
+          "rule_changed_topic": 1
+        }
+      },
+      "rows": [
+        {
+          "sample": 1,
+          "group": "synthetic",
+          "expected": "学习资料",
+          "raw": "学习资料",
+          "final": "学习资料",
+          "album": "计算机网络",
+          "raw_correct": true,
+          "final_correct": true,
+          "rule_changed_topic": false,
+          "seconds": 13.03
+        },
+        {
+          "sample": 2,
+          "group": "synthetic",
+          "expected": "学习资料",
+          "raw": "学习资料",
+          "final": "学习资料",
+          "album": "",
+          "raw_correct": true,
+          "final_correct": true,
+          "rule_changed_topic": false,
+          "seconds": 2.36
+        },
+        {
+          "sample": 3,
+          "group": "synthetic",
+          "expected": "事务凭证",
+          "raw": "事务凭证",
+          "final": "事务凭证",
+          "album": "",
+          "raw_correct": true,
+          "final_correct": true,
+          "rule_changed_topic": false,
+          "seconds": 2.33
+        },
+        {
+          "sample": 4,
+          "group": "synthetic",
+          "expected": "事务凭证",
+          "raw": "事务凭证",
+          "final": "事务凭证",
+          "album": "",
+          "raw_correct": true,
+          "final_correct": true,
+          "rule_changed_topic": false,
+          "seconds": 2.31
+        },
+        {
+          "sample": 5,
+          "group": "synthetic",
+          "expected": "游戏",
+          "raw": "游戏",
+          "final": "游戏",
+          "album": "",
+          "raw_correct": true,
+          "final_correct": true,
+          "rule_changed_topic": false,
+          "seconds": 2.28
+        },
+        {
+          "sample": 6,
+          "group": "synthetic",
+          "expected": "学习资料",
+          "raw": "学习资料",
+          "final": "游戏",
+          "album": "三角洲行动",
+          "raw_correct": true,
+          "final_correct": false,
+          "rule_changed_topic": true,
+          "seconds": 2.3
+        }
+      ]
+    }
+  }
+}

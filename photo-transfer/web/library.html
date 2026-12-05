@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff3f9">
+  <title>相册总览 · LifeOS</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/library.js" defer></script>
+</head>
+<body>
+  <main class="console album">
+    <header class="console-header">
+      <div>
+        <div class="brand">LifeOS</div>
+        <h1>相册总览</h1>
+      </div>
+      <div class="console-actions">
+        <button type="button" class="compact" id="open-archive">打开分类文件夹</button>
+        <a class="action-link secondary" href="/">返回电脑接收台</a>
+      </div>
+    </header>
+
+    <section class="card album-tools" aria-label="浏览备份照片">
+      <div class="album-toolbar">
+        <div class="view-switch" role="group" aria-label="浏览视图">
+          <button type="button" class="compact" id="all-view" aria-pressed="true">全部照片</button>
+          <button type="button" class="compact" id="candidate-view" aria-pressed="false">清理候选</button>
+        </div>
+        <div class="console-actions">
+          <button type="button" class="compact secondary" id="refresh">刷新</button>
+          <button type="button" class="compact secondary" id="scan">扫描截图文字</button>
+        </div>
+      </div>
+      <div class="album-filters">
+        <label>搜索 <input type="search" id="search" placeholder="文件名或已识别的文字" maxlength="120"></label>
+        <label>来源设备 <select id="device-filter">
+          <option value="">所有设备</option>
+        </select></label>
+        <label>类型 <select id="type-filter">
+          <option value="">全部类型</option>
+          <option value="travel">旅行候选</option>
+          <option value="person">人物</option>
+          <option value="pet">宠物</option>
+          <option value="landscape">风景</option>
+          <option value="screenshot">截图</option>
+        </select></label>
+        <label id="trip-label" hidden>行程 <select id="trip-filter">
+          <option value="">所有旅行候选</option>
+        </select></label>
+        <label>一级类目 <select id="archive-topic">
+          <option value="">全部类目</option>
+        </select></label>
+        <label>资产状态 <select id="asset-filter">
+          <option value="all">所有状态</option>
+          <option value="unclassified">未标记</option>
+          <option value="review">待复核</option>
+          <option value="active">活跃资产</option>
+          <option value="potential">潜在资产</option>
+          <option value="permanent">永久资产</option>
+          <option value="dormant">休眠资产</option>
+          <option value="retire">待淘汰资产</option>
+        </select></label>
+      </div>
+      <p id="archive-status" role="status">正在读取 Agent 归档状态…</p>
+      <p id="analysis-status" role="status"></p>
+      <p id="album-status" role="status"></p>
+      <p id="scan-status" role="status"></p>
+    </section>
+
+    <p class="card empty-album" id="album-empty" hidden></p>
+    <ul id="album-grid" class="album-grid" aria-label="备份照片"></ul>
+    <nav class="pagination" aria-label="照片分页" hidden>
+      <button class="compact secondary" type="button" id="previous">上一页</button>
+      <p id="page-number"></p>
+      <button class="compact secondary" type="button" id="next">下一页</button>
+    </nav>
+  </main>
+
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <div class="dialog-header">
+      <h2 id="photo-title">照片详情</h2>
+      <button type="button" id="close-photo" class="compact secondary" autofocus>关闭</button>
+    </div>
+    <p id="photo-message" role="status"></p>
+    <div id="photo-content" class="photo-content" hidden>
+      <div class="detail-thumbnail">
+        <img id="photo-preview" alt="">
+        <p id="photo-preview-empty" hidden>这张图没有可用的预览。</p>
+      </div>
+      <div class="photo-inspection">
+        <section aria-labelledby="topic-label">
+          <h3 id="topic-label">归档分类</h3>
+          <p id="photo-topics"></p>
+          <p id="archive-path" class="archive-path" hidden></p>
+          <details class="state-override">
+            <summary>更正归档分类</summary>
+            <div class="album-filters category-edit">
+              <label>一级类目 <select id="edit-topic"><option value="">请选择类目</option></select></label>
+              <label>二级相册 <input id="edit-album" type="text" maxlength="38" placeholder="可留空"></label>
+              <button id="save-category" class="compact" type="button">保存分类</button>
+            </div>
+          </details>
+        </section>
+        <section aria-labelledby="backup-label">
+          <h3 id="backup-label">电脑备份</h3>
+          <p id="photo-metadata"></p>
+          <p id="verification-result" role="status"></p>
+          <div class="console-actions">
+            <a id="photo-original" class="action-link secondary" target="_blank" rel="noopener">查看原图</a>
+            <button class="compact secondary" id="verify-photo" type="button">校验备份</button>
+          </div>
+        </section>
+        <section aria-labelledby="asset-label">
+          <h3 id="asset-label">资产状态</h3>
+          <p id="asset-current"></p>
+          <p id="archive-reason" hidden></p>
+          <details class="state-override">
+            <summary>更正资产状态</summary>
+            <div class="console-actions">
+              <select id="photo-state" aria-labelledby="asset-label"></select>
+              <button id="save-state" class="compact" type="button">保存状态</button>
+            </div>
+          </details>
+          <ul id="photo-reasons" class="photo-reasons" hidden></ul>
+          <p id="photo-sources" hidden></p>
+        </section>
+        <section aria-labelledby="ocr-label">
+          <h3 id="ocr-label">图片文字</h3>
+          <button id="photo-ocr" class="compact secondary" type="button">识别这张图</button>
+          <pre id="photo-text" class="photo-text" hidden></pre>
+        </section>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
