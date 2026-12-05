@@ -231,6 +231,9 @@ class PhotoStore:
             if not duplicate:
                 publish_file(staged_path, target)
                 db.execute("DELETE FROM photo_analysis WHERE digest = ? AND analysis_status IN ('missing', 'unreadable')", (digest,))
+                # Re-uploaded after the old copy was removed: do not inherit the
+                # previous decision/album, classify it again.
+                db.execute("UPDATE photo_archive SET filed_as = NULL, classification_version = 0 WHERE digest = ?", (digest,))
             db.execute("INSERT OR REPLACE INTO photos (digest, name) VALUES (?, ?)", (digest, target.name))
             db.execute("INSERT OR REPLACE INTO photo_storage VALUES (?, ?, ?, ?)",
                        (digest, device, checksum, target.relative_to(self.output).as_posix()))
@@ -241,8 +244,8 @@ class PhotoStore:
 
     def restore_missing_archive(self, db, digest):
         row = db.execute("SELECT path FROM photo_archive WHERE digest = ?", (digest,)).fetchone()
-        if row and row["path"] and not (self.output / row["path"]).is_file():
-            db.execute("UPDATE photo_archive SET filed_as = NULL WHERE digest = ?", (digest,))
+        if row and (not row["path"] or not (self.output / row["path"]).is_file()):
+            db.execute("UPDATE photo_archive SET filed_as = NULL, classification_version = 0 WHERE digest = ?", (digest,))
 
 
 class PhotoReceiver(ThreadingHTTPServer):

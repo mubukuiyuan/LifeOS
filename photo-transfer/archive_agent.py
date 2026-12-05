@@ -12,7 +12,8 @@ from threading import Event, Lock, Thread
 
 from local_archive_model import LocalVision, installed
 from photo_analysis import Image, ImageOps
-from photo_library import ARCHIVE_TOPICS, CLASSIFIER_VERSION, UNSORTED_TOPIC, clean_folder, network_study_evidence, verify_retirement
+from photo_library import (ARCHIVE_TOPICS, CLASSIFIER_VERSION, UNSORTED_TOPIC, clean_folder,
+                           network_album_evidence, network_study_evidence, verify_retirement)
 
 
 ARCHIVE_FOLDER = "分类相册"
@@ -172,6 +173,36 @@ def prune_old_archive_folders(library, row, new_path):
         directory = directory.parent
 
 
+def regroup_network_album(library):
+    """Keep one consistent 计算机网络 album instead of one stray copy.
+
+    Runs after a batch so processing order cannot decide the folder. A manual
+    album is never overridden, and a single network photo stays at topic root.
+    """
+    rows = []
+    for row in library.topic_rows("学习与工作"):
+        album = json.loads(row["agent_decision"] or "{}").get("album") or ""
+        if album == "计算机网络" or network_album_evidence(row["ocr_text"]):
+            rows.append(row)
+    evidence = {row["digest"]: network_album_evidence(row["ocr_text"]) for row in rows}
+    make_album = sum(evidence.values()) >= 2
+    moved = 0
+    for row in rows:
+        decision = json.loads(row["agent_decision"] or "{}")
+        if decision.get("topicConfirmed") and decision.get("album"):
+            continue
+        wanted = "计算机网络" if make_album and evidence[row["digest"]] else ""
+        if (decision.get("album") or "") == wanted:
+            continue
+        decision = {**decision, "topic": row["agent_topic"] or "学习与工作", "album": wanted}
+        relative = archive_copy(library, row, decision)
+        library.save_archive_decision(row["digest"], decision)
+        library.save_archive_path(row["digest"], relative)
+        prune_old_archive_folders(library, row, relative)
+        moved += 1
+    return moved
+
+
 class ArchiveWorker:
     def __init__(self, library):
         self.library = library
@@ -229,6 +260,11 @@ class ArchiveWorker:
                     with self.vision as vision:
                         agent = ArchiveAgent(vision, self.library)
                         self.process(agent, unclassified, failed, offset=len(cached))
+                if pending and not self.stop.is_set():
+                    try:
+                        regroup_network_album(self.library)
+                    except Exception as exc:
+                        LOGGER.warning("Network album regrouping was skipped: %s", exc)
                 self.set_status(status="ready" if available else "unavailable", failed=len(failed))
             except Exception as exc:
                 LOGGER.warning("Local photo archive agent could not start: %s", exc)

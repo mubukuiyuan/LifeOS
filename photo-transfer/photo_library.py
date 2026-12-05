@@ -102,6 +102,19 @@ def network_study_evidence(ocr_text):
     return heading.group() if heading and len(set(terms)) >= 2 else None
 
 
+NETWORK_ALBUM_TERMS = ("ARP", "MAC地址", "IP地址", "IP数据报", "子网", "CIDR", "路由器", "交换机",
+                       "转发表", "网络前缀", "NAT", "TCP", "UDP", "以太网", "数据报", "子网掩码",
+                       "网络层", "链路层")
+
+
+def network_album_evidence(ocr_text):
+    """Broader than network_study_evidence: used only to group an album, never to set the topic."""
+    compact = re.sub(r"\s+", "", ocr_text or "").upper()
+    if "计算机网络" in compact:
+        return True
+    return len({term for term in NETWORK_ALBUM_TERMS if term in compact}) >= 2
+
+
 def ocr_deadlines(ocr_text):
     normalized = re.sub(r"(?<=\d)[^\S\r\n]+(?=\d)", "", normalize_ocr_text(ocr_text))
     dates = []
@@ -395,6 +408,11 @@ class PhotoLibrary:
     def get(self, digest):
         with self.connect() as db:
             return db.execute(f"SELECT {PHOTO_FIELDS}, {SCREENSHOT_SQL} AS screenshot {PHOTO_FROM} WHERE p.digest = ?", (digest,)).fetchone()
+
+    def topic_rows(self, topic):
+        with self.connect() as db:
+            return db.execute(f"""SELECT {PHOTO_FIELDS}, {SCREENSHOT_SQL} AS screenshot {PHOTO_FROM}
+                WHERE {VISIBLE} AND agent_topic = ? ORDER BY p.rowid""", (topic,)).fetchall()
 
     def describe(self, row, today):
         photo = {"id": row["digest"], "name": row["name"], "state": row["state"], "screenshot": bool(row["screenshot"])}
