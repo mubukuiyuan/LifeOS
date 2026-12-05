@@ -75,7 +75,8 @@ def main():
                     kept.append(current["name"])
                 else:
                     model = agent.classify(current)
-                    decision = {**model, "topic": library.prefer_topic(current, model["topic"], old_topic, min_votes=1),
+                    decision = {**model, "topic": library.prefer_topic(current, model["topic"], old_topic,
+                                                                       min_votes=1, trusted_only=False),
                                 "asset": "review", "reason": "",
                                 "classifierVersion": CLASSIFIER_VERSION}
                     decision = apply_content_evidence(decision, current["ocr_text"])

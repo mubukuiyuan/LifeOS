@@ -282,19 +282,30 @@ class PhotoLibrary:
     def visible(self, row):
         return self.files_visible(row["backup_path"] or row["name"], row["agent_path"], row["archive_layout"])
 
-    def burst_topic(self, row, min_votes=2):
-        """Majority topic among photos taken within ten minutes on the same device."""
+    def burst_topic(self, row, min_votes=2, trusted_only=True):
+        """Majority topic among photos taken within ten minutes on the same device.
+
+        For live uploads only manually confirmed neighbours count: otherwise a
+        wrong model label would vote for itself across the rest of the burst.
+        """
         taken = row["taken"]
         if not taken:
             return ""
         moment = datetime.fromisoformat(taken)
         with self.connect() as db:
-            neighbors = db.execute(f"""SELECT ar.topic, ar.album, a.taken {PHOTO_FROM}
+            neighbors = db.execute(f"""SELECT ar.topic, ar.album, ar.decision, a.taken {PHOTO_FROM}
                 WHERE p.digest <> ? AND COALESCE(s.device, 'unknown') = ?
                 AND a.taken IS NOT NULL""", (row["digest"], row["device_id"])).fetchall()
         counts = {}
         closest = None
         for neighbor in neighbors:
+            if trusted_only:
+                try:
+                    confirmed = json.loads(neighbor["decision"] or "{}").get("topicConfirmed")
+                except ValueError:
+                    confirmed = False
+                if not confirmed:
+                    continue
             try:
                 seconds = abs((datetime.fromisoformat(neighbor["taken"]) - moment).total_seconds())
             except (TypeError, ValueError):
@@ -312,7 +323,7 @@ class PhotoLibrary:
             return topic
         return ""
 
-    def prefer_topic(self, row, model_topic, fallback="", min_votes=2):
+    def prefer_topic(self, row, model_topic, fallback="", min_votes=2, trusted_only=True):
         """Keep coherent burst or visual labels when the small model is unreliable."""
         topics = {part for part in (row["topics"] or "").split("|") if part}
         if "screenshot" not in topics:
@@ -320,7 +331,7 @@ class PhotoLibrary:
                 return "人物与生活"
             if "landscape" in topics:
                 return "自然"
-        burst = self.burst_topic(row, min_votes=min_votes)
+        burst = self.burst_topic(row, min_votes=min_votes, trusted_only=trusted_only)
         if burst:
             return burst
         if "screenshot" in topics and fallback in ARCHIVE_TOPICS and fallback != UNSORTED_TOPIC:
